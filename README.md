@@ -42,25 +42,45 @@ below.  They load `witt/gt.m` (and the files it needs) themselves.
 
 ## Files ##
 
-* `lift.m`: Contains routines to compute canonical liftings and the
+* `lift.m`: Contains `lift`, to compute canonical liftings and the
   elliptic Teichmüller lift (up to 3 coordinates) and minimal degree
-  liftings of ordinary elliptic curves.  (Depends on `witt/gt.m`.)
+  liftings (any length) of ordinary elliptic curves
+  `y0^2 = x0^3 + a0*x0 + b0`, in characteristic at least 5.
 
 * `lift_j.m`: Contains routines to find the coordinates of the
-  j-invariant of the canonical lifting.  (Depends on `witt/gt.m`.)  It
-  also contains routines to compute (non-universal) Weierstrass
-  coefficients of the canonical lifting.
+  j-invariant of the canonical lifting.  It also contains routines to
+  compute (non-universal) Weierstrass coefficients of the canonical
+  lifting.
 
-* `lift_ed.m`: Contains routines to compute the canonical lifting of
-  elliptic curves in (twisted) Edwards form, by computing the
-  coefficients.  (Depends on `witt/gt.m`.)
+* `lift_ed.m`: Contains `lift_ted`, to compute the canonical lifting
+  of elliptic curves in twisted Edwards form
+  `b0^2*x0^2 + y0^2 = 1 + a0*x0^2*y0^2`, and `lift_ed` for Edwards
+  curves (`b0 = 1`).
+
+* `canlift_common.m`: Helpers used by the files above.  It loads
+  `witt/gt.m` (and so all the Witt vector routines).
+
+* `testall.m`: Quick tests (a few seconds).  Run it (from this
+  directory) with `magma -b testall.m` after making changes; it should
+  print `All tests passed.`  Besides comparing the routines with each
+  other, it checks that the j-invariant of each computed canonical
+  lifting is the lift of the j-invariant given by `lift_j`.
 
 * `lift_ed_pol.m`, `lift_ed_rat.m`, `lift_ed_red.m`,
   `lift_ed_myred.m`: Experimental variants of `lift_ed.m`, kept for
   comparison (e.g., timings in `run_test.m`).
 
-* `run_test.m`, `test*.m`: These are test files and can be ignored.
-  (I leave them for when I want to test changes.)
+* `run_test.m`, other `test*.m`: Older tests and benchmarks.  They can
+  be ignored.
+
+`lift`, `lift_ted` and `lift_ed` raise an error for curves that are
+not ordinary (and `lift` also for canonical liftings longer than 3
+coordinates), and `lift_j0` for `j0` in `GF(p^2)`.  All routines
+accept the optional arguments `choice`, `pols` and `bintab` to choose
+the method for the computations with Witt vectors (see the
+[witt](https://github.com/lrfinotti/witt) repository), and `lift`,
+`lift_ted` and `lift_ed` also accept `verb:=true` and `timeit:=true`
+to print their progress.
 
 
 ## Theory ##

@@ -14,7 +14,7 @@ pols := etapols(p,n);
 twisted := false;
 
 if twisted then
-    va, vb, vx, vy := lift_ed(a0, b0, n : pols:=pols, timeit:=true, minimal:=true);
+    va, vb, vx, vy := lift_ted(a0, b0, n : pols:=pols, timeit:=true, minimal:=true);
 else
     va, vx, vy := lift_ed(a0, n : pols:=pols, timeit:=true, minimal:=true);
 end if;

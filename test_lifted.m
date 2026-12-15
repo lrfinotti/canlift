@@ -12,7 +12,7 @@ twisted := false;
 minimal:=false;
 
 if twisted then
-    va, vb, vx, vy := lift_ed(a0, b0, n : pols:=pols, timeit:=true, minimal:=minimal);
+    va, vb, vx, vy := lift_ted(a0, b0, n : pols:=pols, timeit:=true, minimal:=minimal);
 else
     va, vx, vy := lift_ed(a0, n : pols:=pols, timeit:=true, minimal:=minimal);
 end if;

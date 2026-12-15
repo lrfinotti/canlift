@@ -1,54 +1,48 @@
-// computes canonical and minimal degree liftings
-// using new methods (etas, formulas for GT, etc.)
-// It works for n>2 when computing MINIMAL DEGREE LIFTS!!!!
-// But it still needs work for canonical liftings (for n>2)...
+// Computes canonical and minimal degree liftings of ordinary
+// elliptic curves y0^2 = x0^3 + a0*x0 + b0 (in characteristic p >= 5),
+// using the Greenberg transform (gt.m, from the witt submodule).
+//
+// Minimal degree liftings work for any length.  Canonical liftings
+// are only implemented up to length 3 (n <= 2): for longer ones, the
+// conditions that select the canonical lifting among the minimal
+// degree ones are not implemented yet.
+
+load "canlift_common.m";
 
 
-// we need the functions for the Greenberg transform
-// gt.m (and the files it loads) live in the witt submodule;
-// MAGMA resolves nested loads relative to the current directory.
-ChangeDirectory("witt");
-load "gt.m"; // which loads witt.m and etas.m
-ChangeDirectory("..");
+function lift(a0,b0,n : choice:=1, pols:=[], bintab:=[], minimal:=false,
+              verb:=false, timeit:=false)
+    // computes the lifting of y0^2 = x0^3 + a0*x0 + b0 of length n+1
+    // (i.e., up to a_n, b_n)
+    // returns vectors va, vb, vF, vH: the lifted curve is
+    //   y^2 = x^3 + va*x + vb
+    // and the elliptic Teichmuller (or minimal degree) lift of points is
+    //   (x0, y0) -> (vF, y0*vH)
+    // computes the canonical lifting by default;
+    // set minimal:=true to compute the minimal degree lifting
+    // choice, pols, bintab: method for the Witt vector computations
+    //   (see witt/witt.m)
 
-
-function my_int(f)
-    // formal integral of polynomials
-    deg:=Degree(f);
-    P:=Parent(f);
-    p:=Characteristic(P);
-    res:=0;
-    for d in [0..deg] do
-        if ((d+1) mod p) ne 0 then
-            res+:=Coefficient(f,d)/(d+1)*P.1^(d+1);
-        end if;
-    end for;
-    return res;
-
-end function;
-
-
-function lift(a0,b0,n : pols:=[], minimal:=false, timeit:=false)
-    // lenght (n+1) -- up to a_n, b_n
-    // returns vectors va, vb, vF, vH
-    // pols are etapols from etas.m
-    // computes canonical liftins by default
-    // set minimal:=true to compute minimal degree liftings
-
-    if timeit then
-        totaltime:=Cputime();
-    end if;
+    t:=Cputime();
+    totaltime:=Cputime();
 
     F:=Parent(a0);
     p:=Characteristic(F);
 
-    if #pols eq 0 then
+    error if p lt 5, "The characteristic must be at least 5.";
+    error if (not minimal) and (n gt 2),
+        "Canonical liftings are only implemented for n <= 2.",
+        "Use minimal:=true for minimal degree liftings.";
+
+    // precompute the tables for the Witt vector computations
+    if choice eq 1 and #pols eq 0 then
         pols:=etapols(p,n);
+    elif choice ne 1 and #bintab eq 0 then
+        bintab:=BinTab(p,n);
     end if;
 
     // ring for the resulting polynomials in x0
     Pres<x0>:=PolynomialRing(F);
-
 
     // results
     resa:=[a0];
@@ -56,43 +50,36 @@ function lift(a0,b0,n : pols:=[], minimal:=false, timeit:=false)
     resF:=[x0];
     resH:=[Pres!1];
 
-
     f:=x0^3+a0*x0+b0;
     ff:=f^((p-1) div 2);
 
     // Hasse Invariant
     HI:=F!(Coefficient(ff,p-1));
-
+    error if HI eq 0, "The curve is not ordinary.";
 
     // main loop
     for i in [1..n] do
 
-        if timeit then
+        if verb or timeit then
             print "# ################################################ #";
             print "Working on i equals: ", i;
             print "";
-            ti:=Cputime();
         end if;
+        ti:=Cputime();
 
-        //polynomial ring for this coordinate
+        // polynomial ring for this coordinate
         M:=(3*p^(i-1)-1) div 2; // c_i's
-        // N:=((i+3)*p^i - i*p^(i-1) - 3) div 2; // d_i's
         Pi:=PolynomialRing(F,2 + 2 + (M+1) + 1);
         // x_0, y_0, a_n, b_n, c_i's, Hn
 
-        if timeit then
-            print "Computing Fi.";
-            print "";
-            t:=Cputime();
-        end if;
-
+        Report("Computing Fi.", ~t, verb, false);
 
         // a temporary power of f to help compute F_i's:
         // f^((p^i-1)/2)
         if i eq 1 then
-           tmppf:=ff;
+            tmppf:=ff;
         else
-           tmppf:=tmppf^p*ff;
+            tmppf:=tmppf^p*ff;
         end if;
 
         Fi:= HI^(-(p^i-1) div (p-1))*tmppf - x0^(p^i-1);
@@ -103,31 +90,17 @@ function lift(a0,b0,n : pols:=[], minimal:=false, timeit:=false)
         Fi:=my_int(Fi);
         Fi:=Evaluate(Fi,Pi.1);
 
-        // will make c_(p^(n-1))=0
+        // will make c_(p^(i-1))=0
         Fi+:=&+[ Pi.(5+j)*(Pi.1)^(p*j) : j in [0..M] | j ne p^(i-1) ];
 
-        // //////////////////////////////////////////////////////////
-        // ADD CONDITION IF NOT MINIMAL!!!!!!!
-
+        // condition for the canonical lifting
         if (not minimal) and (i eq 2) then
             tmp:= F!(3/4)*resF[2]^2;
-            Fi+:= &+[(Coefficient(tmp,Integers()!(i/p+p)))^p*Pi.1^i :
-                     i in [Integers()!((3*p^2+p)/2) .. 2*p^2-p by p]];
+            Fi+:= &+[ (Coefficient(tmp,Integers()!(e/p+p)))^p*Pi.1^e :
+                      e in [Integers()!((3*p^2+p)/2) .. 2*p^2-p by p] ];
         end if;
 
-        if timeit then
-            print "Done with Fi.";
-            print "Time: ", Cputime(t);
-            print "";
-        end if;
-
-        // Condition for i ge 3
-        // if (not minimal) and (i ge 3) then
-        //
-        // end if;
-
-
-        // //////////////////////////////////////////////////////////
+        Report("Done with Fi.", ~t, verb, timeit);
 
         va:=[ Pi!x : x in resa ] cat [Pi.3];
         vb:=[ Pi!x : x in resb ] cat [Pi.4];
@@ -137,49 +110,36 @@ function lift(a0,b0,n : pols:=[], minimal:=false, timeit:=false)
 
         vvars:=vF cat vG;
 
-        if timeit then
-            print "Computing the GT.";
-            t:=Cputime();
-        end if;
+        Report("Computing the GT.", ~t, verb, false);
 
-        GTx:=GT( [[* vone,3,0 *], [* va,1,0 *], [* vb,0,0 *]] : pols:=pols, vvars:=vvars);
-
-        GTy:=GT( [[* vone,0,2 *]] : pols:=pols, vvars:=vvars);
+        GTx:=GT( [[* vone,3,0 *], [* va,1,0 *], [* vb,0,0 *]] :
+                 choice:=choice, pols:=pols, bintab:=bintab, vvars:=vvars);
+        GTy:=GT( [[* vone,0,2 *]] :
+                 choice:=choice, pols:=pols, bintab:=bintab, vvars:=vvars);
 
         RHS:=GTx[i+1];
-        delete GTx;
         LHS:=GTy[i+1];
-        delete GTy;
+        delete GTx, GTy;
         LHS:=Coefficient(LHS,M+6,0); // terms without Hn
 
         // now, replace y0^2 by f
         deg:=Degree(LHS,2);
         tmppf2:=1;
         tmpLHS:=Coefficient(LHS,2,0);
-        for d in [j : j in [2..deg] | (j mod 2) eq 0 ] do
-           tmppf2*:=Evaluate(f,Pi.1);
-           tmpLHS+:=Coefficient(LHS,2,d)*tmppf2;
+        for d in [2..deg by 2] do
+            tmppf2*:=Evaluate(f,Pi.1);
+            tmpLHS+:=Coefficient(LHS,2,d)*tmppf2;
         end for;
 
         RHS-:=tmpLHS;
-
         delete tmpLHS, LHS, tmppf2;
 
-        if timeit then
-            print "Done with GT.";
-            print "Time: ", Cputime(t);
-            t:=Cputime();
-            print "";
-        end if;
+        Report("Done with GT.", ~t, verb, timeit);
 
-        if timeit then
-            print "Setting and solving the system.";
-        end if;
+        Report("Setting and solving the system.", ~t, verb, false);
 
-
-        tmppf2:=Evaluate(tmppf*f,Pi.1); //f^((p^i+1)/2)
-        // long division
-
+        // long division by f^((p^i+1)/2)
+        tmppf2:=Evaluate(tmppf*f,Pi.1);
         RHS*:=Pi!(1/2);
         deg1:=Degree(RHS,Pi.1);
         deg2:=(3*(p^i+1) div 2);
@@ -191,66 +151,35 @@ function lift(a0,b0,n : pols:=[], minimal:=false, timeit:=false)
             quo+:=lterm;
             deg1:=Degree(RHS,1);
         end while;
-        // RHS is now the remainder
-
+        // RHS is now the remainder, which must be zero
         delete tmppf2;
 
         vrem:=Coefficients(RHS,1);
-
-        // matrix of coefficients
         neqts:=#vrem;
 
-        /* print "------------------------------------------------------------------"; */
-        /* print "System has", 2+M, "variables and", neqts, "equations."; */
-        /* print "------------------------------------------------------------------"; */
-
+        // matrix of coefficients (the c_(p^(i-1)) is not a variable)
         Mat:=Matrix(F,2+M,neqts,
              [[F!(Coefficient(vrem[j],k+2,1)) : j in [1..neqts]]
                  : k in [ ii : ii in [1..(2+(M+1))] | ii ne 3+p^(i-1) ]]);
 
         vec:=Vector(F,[ -Evaluate(vrem[j],[ 0 : k in [1..(2+2+(M+1)+1)]]) : j in [1..neqts]]);
 
-        if timeit then
-            print "Solving the system";
-        end if;
+        vsol:=SolveUnique(Mat,vec);
 
-        vsol:=Solution(Mat,vec);
-
-        // to convert solutoions to Pres/F
+        // to convert solutions to Pres/F
         evalvec:=[x0,0] cat [ vsol[j] : j in [1..2+p^(i-1)] ] cat [0] cat
                  [vsol[j] : j in [2+p^(i-1)+1..(2+M)]] cat [0];
-
-        //print evalvec;
 
         Append(~resa,vsol[1]);
         Append(~resb,vsol[2]);
         Append(~resF,Evaluate(Fi,evalvec));
         Append(~resH,Evaluate(quo,evalvec));
 
-        if timeit then
-            print "Done solving the system.";
-            print "Time: ", Cputime(t);
-            t:=Cputime();
-            print "";
-        end if;
-
-        if timeit then
-            print "";
-            print "";
-            print "Done with i = ", i;
-            print "Time: ", Cputime(ti);
-            ti:=Cputime();
-            print "";
-            print "";
-        end if;
-
+        Report("Done solving the system.", ~t, verb, timeit);
+        Report(Sprintf("Done with i = %o", i), ~ti, verb, timeit);
     end for;
 
-    if timeit then
-        print "Total time: ", Cputime(totaltime);
-        t:=Cputime();
-        print "";
-    end if;
+    Report("Done.", ~totaltime, false, timeit);
 
     return resa, resb, resF, resH;
 

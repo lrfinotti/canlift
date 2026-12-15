@@ -1,16 +1,11 @@
-// Compute the formulas formulas for the j-invariant
-// of the canonical lifting
+// Computes the formulas for the j-invariant of the canonical lifting,
+// using the classical modular polynomial and the Greenberg transform.
+
+load "canlift_common.m";
 
 
-// we need the Greenberg transform
-// gt.m (and the files it loads) live in the witt submodule;
-// MAGMA resolves nested loads relative to the current directory.
-ChangeDirectory("witt");
-load "gt.m"; // which loads witt.m and etas.m
-ChangeDirectory("..");
-
-// reduces polynomial modulo p^n
-// since the modular polynomial is huge...
+// reduces the coefficients of a polynomial modulo p^n
+// (since the modular polynomial is huge...)
 function reducepol(f,p,n)
     res := 0;
     for mon in Monomials(f) do
@@ -21,174 +16,124 @@ function reducepol(f,p,n)
 end function;
 
 
-// we will need to take p-th roots!
+// p^n-th root of a polynomial all of whose exponents are divisible by p^n
+// (R is the parent of f, of rank r)
+function pthroot_pol(f, R, r, p, n)
+    res:=R!0;
+    for term in Terms(f) do
+        tterm:=term;
+        for j in [1..r] do
+            deg:=(r eq 1) select Degree(tterm) else Degree(tterm,j);
+            error if (deg mod p^n) ne 0,
+                "Exponent of ", tterm, " not divisible by ", p^n;
+            if r eq 1 then
+                tterm:=Evaluate(tterm,1)*(R.1)^(deg div p^n);
+            else
+                tterm:=Evaluate(tterm,j,1)*(R.j)^(deg div p^n);
+            end if;
+        end for;
+        res+:=tterm;
+    end for;
+    return res;
+end function;
+
+
+// p^n-th root of a polynomial or rational function over GF(p)
 function pthroot(x : n:=1)
-    // takes the p^n-th root
     F:=Parent(x);
     p:=Characteristic(F);
 
     // let's check if we are in a function field
     if IsField(F) then
-	num:=Numerator(x);
-	den:=Denominator(x);
-	R:=Parent(num);
+        num:=Numerator(x);
+        den:=Denominator(x);
+        R:=Parent(num);
     else
-	num:=x;
-	den:=F!1;
-	R:=F;
+        num:=x;
+        den:=F!1;
+        R:=F;
     end if;
 
     r:=Rank(R);
-
-
-    newnum:=0;
-    for term in Terms(num) do
-        tterm:=term;
-	for j in [1..r] do
-            if r eq 1 then
-                deg:=Degree(tterm);
-            else
-		deg:=Degree(tterm,j);
-            end if;
-
-	    error if (deg mod p^n) ne 0,
-		  "Exponent of ", tterm, " not divisible by ", p^n;
-
-	    if r eq 1 then
-                tterm:=Evaluate(tterm,1)*(R.1)^(deg div p^n);
-            else
-                tterm:=Evaluate(tterm,j,1)*(R.j)^(deg div p^n);
-            end if;
-
-	end for;
-	newnum+:=tterm;
-    end for;
-
-    if Degree(den) eq 0 then
-        newden:=den;
-    else
-        newden:=0;
-        for term in Terms(den) do
-            tterm:=term;
-	    for j in [1..r] do
-                if r eq 1 then
-                    deg:=Degree(tterm);
-                else
-		    deg:=Degree(tterm,j);
-                end if;
-
-		error if (deg mod p^n) ne 0,
-		      "Exponent of ", tterm, " not divisible by ", p^n;
-
-		if r eq 1 then
-                    tterm:=Evaluate(tterm,1)*(R.1)^(deg div p^n);
-                else
-                    tterm:=Evaluate(tterm,j,1)*(R.j)^(deg div p^n);
-                end if;
-
-	    end for;
-	    newden+:=tterm;
-
-        end for;
-    end if;
+    newnum:=pthroot_pol(num, R, r, p, n);
+    newden:=(Degree(den) eq 0) select den else pthroot_pol(den, R, r, p, n);
 
     return F!newnum/F!newden;
-
 end function;
 
+
+// the modular polynomial mod p^(n+1), in the format used by GT
+function ModPolGTForm(p,n)
+    mpol := reducepol(ClassicalModularPolynomial(p),p,n+1);
+    return Pol_GT_Form(mpol,p,n);
+end function;
+
+
+// Main loop of lift_j and lift_j0: lifts j0 (in a field of
+// characteristic p) to length n+1, using root to take p-th roots.
+// mpgt: ModPolGTForm(p,n) (computed if not given).
+function LiftJLoop(j0, n, root : choice:=1, pols:=[], bintab:=[], tab:=[], mpgt:=[])
+    F := Parent(j0);
+    p := Characteristic(F);
+    P<ji> := PolynomialRing(F);
+
+    if #mpgt eq 0 then
+        mpgt := ModPolGTForm(p,n);
+    end if;
+
+    if (choice eq 1) and (#pols eq 0) then
+        pols := etapols(p,n);
+    end if;
+    if (choice ne 1) and (#bintab eq 0) then
+        bintab := BinTab(p,n);
+    end if;
+    // maxdeg = p+1
+    if #tab eq 0 then
+        tab:=bin_tab(p+1,p^(n+1)); // table of binomials to use
+    end if;
+
+    vj := [ P!j0 ];
+    for i in [1..n] do
+        // the modular polynomial with coefficients of length i+1
+        mp := [ [* t[1][1..(i+1)], t[2], t[3] *] : t in mpgt ];
+        v1 := [ P!x : x in vj ] cat [ ji ];
+        v2 := [ x^p : x in v1 ];
+        eqtn := (GT(mp : choice:=choice, pols:=pols, bintab:=bintab, tab:=tab, vvars := v1 cat v2))[i+1];
+
+        // eqtn = c_p*ji^p + c_0
+        cp := Coefficient(eqtn,p);
+        c0 := Coefficient(eqtn,0);
+        error if eqtn ne cp*ji^p + c0,
+            "Unexpected equation for j_", i, ": ", eqtn;
+        delete eqtn;
+
+        Append(~vj, P!root(-c0/cp));
+    end for;
+
+    return [ F!x : x in vj ];
+end function;
 
 
 // formulas for J_1, J_2, ... , J_n
 function lift_j(p,n : choice:=1, pols:=[], bintab:=[], tab:=[])
     // n is length - 1.
     F<j0> := RationalFunctionField(GF(p));
-    P<ji> := PolynomialRing(F);
-    mpol := reducepol(ClassicalModularPolynomial(p),p,n+1);
-    vj := [ P!j0 ];
-
-    if (choice eq 1) and (#pols eq 0) then
-        pols := etapols(p,n);
-    end if;
-
-    if (choice ne 1) and (#bintab eq 0) then
-        bintab := BinTab(p,n);
-    end if;
-
-    // maxdeg = p+1
-    if #tab eq 0 then
-        tab:=bin_tab(p+1,p^(n+1)); // table of binomials to use
-    end if;
-
-    for i in [1..n] do
-        mp := Pol_GT_Form(mpol,p,i);
-        v1 := [ P!x : x in vj ] cat [ ji ];
-        v2 := [ x^p : x in v1 ];
-        eqtn := (GT(mp : choice:=choice, pols:=pols, bintab:=bintab, tab:=tab, vvars := v1 cat v2))[i+1];
-        vji := -Coefficient(eqtn,0)/Coefficient(eqtn,p);
-
-        delete eqtn;
-
-        Append(~vj,F!(pthroot(vji)));
-
-        delete vji;
-
-    end for;
-
-    return [ F!x : x in vj ];
-
+    return LiftJLoop(j0, n, func< x | F!pthroot(x) > : choice:=choice,
+                     pols:=pols, bintab:=bintab, tab:=tab);
 end function;
-
 
 
 // This one lifts a concrete j0, not formulas.
 // It probably just works for finite fields, due to the
 // use of Root( , p) to take p-th roots.
 // j0 cannot be in GF(p^2)!!!
-function lift_j0(j0,n : choice:=1, pols:=[], bintab:=[], tab:=[])
+// mpgt: ModPolGTForm(p,n), to avoid recomputing it.
+function lift_j0(j0,n : choice:=1, pols:=[], bintab:=[], tab:=[], mpgt:=[])
     // n is length - 1.
-
-    F := Parent(j0); // hopefully a finite field
-    p := Characteristic(F);
-
-    if j0 in GF(p^2) then
-        print("j0 cannot be in GF(p^2)");
-        return [j0];
-    end if;
-
-    P<ji> := PolynomialRing(F);
-    mpol := reducepol(ClassicalModularPolynomial(p),p,n+1);
-    vj := [ P!j0 ];
-
-    if (choice eq 1) and (#pols eq 0) then
-        pols := etapols(p,n);
-    end if;
-
-    if (choice ne 1) and (#bintab eq 0) then
-        bintab := BinTab(p,n);
-    end if;
-
-    // maxdeg = p+1
-    if #tab eq 0 then
-        tab:=bin_tab(p+1,p^(n+1)); // table of binomials to use
-    end if;
-
-    for i in [1..n] do
-        mp := Pol_GT_Form(mpol,p,i);
-        v1 := [ P!x : x in vj ] cat [ ji ];
-        v2 := [ x^p : x in v1 ];
-        eqtn := (GT(mp : choice:=choice, pols:=pols, bintab:=bintab, tab:=tab, vvars := v1 cat v2))[i+1];
-        vji := -Coefficient(eqtn,0)/Coefficient(eqtn,p);
-
-        delete eqtn;
-
-        Append(~vj,Root(vji,p));
-
-        delete vji;
-
-    end for;
-
-    return [ F!x : x in vj ];
-
+    p := Characteristic(Parent(j0));
+    error if j0^(p^2) eq j0, "j0 cannot be in GF(p^2).";
+    return LiftJLoop(j0, n, func< x | Root(x,p) > : choice:=choice,
+                     pols:=pols, bintab:=bintab, tab:=tab, mpgt:=mpgt);
 end function;
 
 
@@ -200,7 +145,7 @@ function degGi(p,i)
     r2 := Floor(r/2);
 
     if (p mod 6) eq 5 then
-        si := Max(0,((i-3)*p^i + i*p^(i-1))/3);
+        si := Max(0,((i-3)*p^i + i*p^(i-1)) div 3);
     else
         si := 0;
     end if;
@@ -215,32 +160,25 @@ function degGi(p,i)
 end function;
 
 
-
-
 // Computes formulas using interpolation.
 // Needs p >= 5!
 // Much slower, but uses a lot less memory.
 function lift_j_int(p,n: choice:=1, pols:=[], bintab:=[], tab:=[])
 
-    if p lt 5 then
-        print("Characteristic must be > 3.");
-        return [];
-    end if;
+    error if p lt 5, "The characteristic must be at least 5.";
 
     // precompute stuff!
     if (choice eq 1) and (#pols eq 0) then
         pols := etapols(p,n);
     end if;
-
     if (choice ne 1) and (#bintab eq 0) then
         bintab := BinTab(p,n);
     end if;
-
     // maxdeg = p+1
     if #tab eq 0 then
         tab:=bin_tab(p+1,p^(n+1)); // table of binomials to use
     end if;
-
+    mpgt := ModPolGTForm(p,n);
 
     // enough elements to do all interpolations!
     k := Ceiling(Log(p,degGi(p,n)+p^n+1));
@@ -260,7 +198,6 @@ function lift_j_int(p,n: choice:=1, pols:=[], bintab:=[], tab:=[])
         iota := 1;
     end if;
 
-
     I := []; // inputs (for interpolation)
     M := []; // values (for interpolation)
 
@@ -273,7 +210,8 @@ function lift_j_int(p,n: choice:=1, pols:=[], bintab:=[], tab:=[])
         // make sure not in GF(p^2)!
         if x^(p^2) - x ne 0 then
             Append(~I,x);
-            Append(~M,lift_j0(x,n : choice:=choice, pols:=pols, bintab:=bintab, tab:=tab));
+            Append(~M,lift_j0(x,n : choice:=choice, pols:=pols, bintab:=bintab,
+                              tab:=tab, mpgt:=mpgt));
         end if;
         j +:= 1;
     end while;
@@ -304,20 +242,18 @@ function lift_j_int(p,n: choice:=1, pols:=[], bintab:=[], tab:=[])
         vV := [ M[j][i+1]*Evaluate(Gi,I[j]) : j in [1..degFi + 1] ];
 
         Append(~vj,P!Interpolation(vI,vV)/Gi);
-
     end for;
 
     PP<j0>:=RationalFunctionField(GF(p));
 
     return [ PP!x : x in vj];
-
 end function;
 
 
 // Computes the NON-universal Weierstrass coefficients using
 // the lift of the j-invariant via:
-//    a = lamba^4 * 27 * j/(4*(1728 - j))
-//    b = lamba^6 * 27 * j/(4*(1728 - j))
+//    a = lambda^4 * 27 * j/(4*(1728 - j))
+//    b = lambda^6 * 27 * j/(4*(1728 - j))
 // where
 //    lambda^2 = (b0/a0, 0, 0, ...)
 function jweier(p,n : choice:=1, pols:=[], bintab:=[], tab:=[])
@@ -325,11 +261,9 @@ function jweier(p,n : choice:=1, pols:=[], bintab:=[], tab:=[])
     if (choice eq 1) and (#pols eq 0) then
         pols := etapols(p,n);
     end if;
-
     if (choice ne 1) and (#bintab eq 0) then
         bintab := BinTab(p,n);
     end if;
-
     // maxdeg = p+1
     if #tab eq 0 then
         tab:=bin_tab(p+1,p^(n+1)); // table of binomials to use
@@ -338,15 +272,9 @@ function jweier(p,n : choice:=1, pols:=[], bintab:=[], tab:=[])
     vj := lift_j(p,n : choice:=choice, pols:=pols, bintab:=bintab, tab:=tab);
     P := Universe(vj);
 
-    v1728 := IntToWitt(1728,p,n);
-    v1728 := [ P!x : x in v1728 ];
-
-    v27 := IntToWitt(27,p,n);
-    v27 := [ P!x : x in v27 ];
-
-    v4 := IntToWitt(4,p,n);
-    v4 := [ P!x : x in v4 ];
-
+    v1728 := [ P!x : x in IntToWitt(1728,p,n) ];
+    v27 := [ P!x : x in IntToWitt(27,p,n) ];
+    v4 := [ P!x : x in IntToWitt(4,p,n) ];
 
     vv := WittDiff(v1728,vj : choice:=choice, pols:=pols, bintab:=bintab);
     vv := WittInv(vv : choice:=choice, pols:=pols, bintab:=bintab);
