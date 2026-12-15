@@ -107,7 +107,7 @@ For the Weierstrass coefficients using the lift of the j-invariant,
 see [Weierstrass Coefficients of the Canonical Lifting][wcoef].
 
 For canonical liftings of Edwards curves, see [Canonical Liftings of
-Edwards Curves](caned) and [Minimal Degree Liftings of Edwards Curves][mined].
+Edwards Curves][caned] and [Minimal Degree Liftings of Edwards Curves][mined].
 
 [comp]: http://luisfinotti.org/math/papers/witt.pdf
 
@@ -296,6 +296,126 @@ For minimal degree liftings, we can get higher lengths:
         3*x0^36 + 3*x0^35 + 3*x0^34 + x0^33 + 4*x0^32 + 3*x0^31 + 4*x0^29 + 4*x0^28 + x0^27 + x0^26 + 4*x0^24 + 2*x0^22 + 4*x0^19 +
         x0^18 + 4*x0^17 + 2*x0^16 + 2*x0^14 + 3*x0^13 + 4*x0^11 + 4*x0^10 + 3*x0^9 + 4*x0^8 + 2*x0^7 + x0^5 + x0^3 + 4*x0^2 + 4*x0
 ]
+```
+
+### Canonical and Minimal Degree Liftings of Edwards Curves
+
+The file `lift_ed.m` has routines to compute the canonical and minimal
+degree liftings of ordinary elliptic curves in Edwards form (see
+[Canonical Liftings of Edwards Curves][caned] and [Minimal Degree
+Liftings of Edwards Curves][mined]):
+
+* `lift_ed(a0, n)` lifts the Edwards curve
+  `x0^2 + y0^2 = 1 + a0*x0^2*y0^2` to length `n+1`.  It returns three
+  vectors `va`, `vx` and `vy`: the lifting is
+  `x^2 + y^2 = 1 + va*x^2*y^2`, and the lifting of points is
+  `(x0, y0) -> (vx, vy)`, where the coordinates of `vx` are
+  polynomials in `x0` only, and those of `vy` are polynomials in `y0`
+  only.
+
+* `lift_ted(a0, b0, n)` does the same for the twisted Edwards curve
+  `b0^2*x0^2 + y0^2 = 1 + a0*x0^2*y0^2`.  It returns four vectors
+  `va`, `vb`, `vx` and `vy`, where `vb = (b0, 0, 0, ...)`.
+
+As with `lift`, we get the minimal degree liftings with the optional
+argument `minimal:=true`, and we can choose the method for the Witt
+vector computations with `choice`, `pols` and `bintab`.  (Also,
+`verb:=true` prints the progress, and `timeit:=true` the time for
+each step.)
+
+For example, the canonical lifting of length 2 of the Edwards curve in
+characteristic 5:
+```
+> load 'lift_ed.m';
+Loading "lift_ed.m"
+Loading "canlift_common.m"
+
+> p:=5; F<a0>:=RationalFunctionField(GF(p));
+> va, vx, vy := lift_ed(a0, 1);
+> va;
+[
+    a0,
+    (2*a0^7 + 3*a0^5)/(a0^2 + 4*a0 + 1)
+]
+> vx;
+[
+    x0,
+    4*a0^2/(a0^2 + 4*a0 + 1)*x0^9 + (4*a0^2 + 4*a0)/(a0^2 + 4*a0 + 1)*x0^7 +
+        (2*a0^2 + 3)/(a0^2 + 4*a0 + 1)*x0^5 + (a0 + 1)/(a0^2 + 4*a0 + 1)*x0^3 +
+        1/(a0^2 + 4*a0 + 1)*x0
+]
+> vy;
+[
+    y0,
+    4*a0^2/(a0^2 + 4*a0 + 1)*y0^9 + (4*a0^2 + 4*a0)/(a0^2 + 4*a0 + 1)*y0^7 +
+        (2*a0^2 + 3)/(a0^2 + 4*a0 + 1)*y0^5 + (a0 + 1)/(a0^2 + 4*a0 + 1)*y0^3 +
+        1/(a0^2 + 4*a0 + 1)*y0
+]
+```
+
+For length 3, the canonical and minimal degree liftings give the same
+curve, but the minimal degree lifting of points has smaller degree:
+```
+> va, vx, vy := lift_ed(a0, 2);
+> vam, vxm, vym := lift_ed(a0, 2 : minimal:=true);
+> va eq vam;
+true
+> [ Degree(f) : f in vx ];
+[ 1, 9, 65 ]
+> [ Degree(f) : f in vxm ];
+[ 1, 9, 49 ]
+```
+
+For twisted Edwards curves:
+```
+> K<a0,b0>:=RationalFunctionField(GF(p),2);
+> va, vb, vx, vy := lift_ted(a0, b0, 1);
+> va;
+[
+    a0,
+    (2*a0^7 + 3*a0^5*b0^4)/(a0^2 + 4*a0*b0^2 + b0^4)
+]
+> vb;
+[
+    b0,
+    0
+]
+> vx;
+[
+    x0,
+    4*a0^2*b0^4/(a0^2 + 4*a0*b0^2 + b0^4)*x0^9 + (4*a0^2*b0^2 + 4*a0*b0^4)/(a0^2
+        + 4*a0*b0^2 + b0^4)*x0^7 + (2*a0^2 + 3*b0^4)/(a0^2 + 4*a0*b0^2 +
+        b0^4)*x0^5 + (a0 + b0^2)/(a0^2 + 4*a0*b0^2 + b0^4)*x0^3 + 1/(a0^2 +
+        4*a0*b0^2 + b0^4)*x0
+]
+> vy;
+[
+    y0,
+    4*a0^2/(a0^2 + 4*a0*b0^2 + b0^4)*y0^9 + (4*a0^2 + 4*a0*b0^2)/(a0^2 +
+        4*a0*b0^2 + b0^4)*y0^7 + (2*a0^2 + 3*b0^4)/(a0^2 + 4*a0*b0^2 +
+        b0^4)*y0^5 + (a0*b0^2 + b0^4)/(a0^2 + 4*a0*b0^2 + b0^4)*y0^3 +
+        b0^4/(a0^2 + 4*a0*b0^2 + b0^4)*y0
+]
+```
+
+We can also lift curves over finite fields, which is much faster:
+```
+> F<w> := GF(7^2);
+> va, vb, vx, vy := lift_ted(w, F!2, 2);
+> va;
+[ w, w^42, w^14 ]
+> vb;
+[ 2, 0, 0 ]
+> vx[2];
+w^7*x0^13 + x0^11 + w^34*x0^9 + w^27*x0^7 + w^25*x0^5 + w^6*x0^3 + w^28*x0
+> [ Degree(f) : f in vx ];
+[ 1, 13, 133 ]
+```
+
+The curve must be ordinary:
+```
+> lift_ted(F!2, F!1, 2);
+Runtime error: The curve is not ordinary.
 ```
 
 ### Lifting the j-Invariant
