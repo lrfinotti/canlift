@@ -2,7 +2,11 @@
 // by way of computing the coefficients
 
 // we need the functions for the Greenberg transform
-load "gt.m"; // which loads etas.m, and witt_gen.m
+// gt.m (and the files it loads) live in the witt submodule;
+// MAGMA resolves nested loads relative to the current directory.
+ChangeDirectory("witt");
+load "gt.m"; // which loads witt.m and etas.m
+ChangeDirectory("..");
 
 function my_int(f, var)
     // formal integral of polynomials

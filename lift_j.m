@@ -3,7 +3,11 @@
 
 
 // we need the Greenberg transform
-load "gt.m";
+// gt.m (and the files it loads) live in the witt submodule;
+// MAGMA resolves nested loads relative to the current directory.
+ChangeDirectory("witt");
+load "gt.m"; // which loads witt.m and etas.m
+ChangeDirectory("..");
 
 // reduces polynomial modulo p^n
 // since the modular polynomial is huge...
