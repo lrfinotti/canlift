@@ -400,3 +400,27 @@ To use just give the prime and the index:
     ]
 ]
 ```
+
+
+## Use of Claude ##
+
+* Last commit without Claude: `d193036` (2026-12-15), "Updates,
+  before claude fix."  (This is the copy, in this repository, of
+  commit `32aef0f` of [witt](https://github.com/lrfinotti/witt),
+  from which this repository was split.)
+* First commit with Claude (Claude Code, model Claude Opus 5.5):
+  `020b1ce` (2026-12-15).  Commits made with Claude end with a
+  `Co-Authored-By: Claude` line.
+
+What Claude implemented:
+
+* Split this repository from witt (keeping the history of its
+  files), with witt as a submodule.
+* Fixed error handling (non-ordinary curves, unsupported cases), and
+  checks that the linear systems have unique solutions.
+* Refactored `lift.m`, `lift_ed.m` and `lift_j.m` to remove
+  duplicated code (results unchanged), with shared helpers in
+  `canlift_common.m`.
+* Added `testall.m`, with quick tests, including checks that the
+  j-invariant of each computed canonical lifting is the lift of the
+  j-invariant.
