@@ -15,7 +15,7 @@ function lift_ted(a0, b0, n : choice:=1, pols:=[], bintab:=[], minimal:=false,
     // (x0, y0) -> (vx, vy) is the lifting of points.
     // Set minimal:=true for the minimal degree lifting.
     // choice, pols, bintab: method for the Witt vector computations
-    //   (see witt/witt.m)
+    //   (see the README of witt)
 
     t:=Cputime();
     totaltime:=Cputime();

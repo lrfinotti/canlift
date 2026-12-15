@@ -1,6 +1,7 @@
 // Computes canonical and minimal degree liftings of ordinary
 // elliptic curves y0^2 = x0^3 + a0*x0 + b0 (in characteristic p >= 5),
-// using the Greenberg transform (gt.m, from the witt submodule).
+// using the Greenberg transform (GT, from the witt package in the witt
+// submodule).
 //
 // Minimal degree liftings work for any length.  Canonical liftings
 // are only implemented up to length 3 (n <= 2): for longer ones, the
@@ -21,7 +22,7 @@ function lift(a0,b0,n : choice:=1, pols:=[], bintab:=[], minimal:=false,
     // computes the canonical lifting by default;
     // set minimal:=true to compute the minimal degree lifting
     // choice, pols, bintab: method for the Witt vector computations
-    //   (see witt/witt.m)
+    //   (see the README of witt)
 
     t:=Cputime();
     totaltime:=Cputime();

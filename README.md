@@ -34,10 +34,14 @@ To update later, including the submodule:
 git pull --recurse-submodules
 ```
 
-**Important:** MAGMA resolves `load` paths relative to the *current
-directory*, so start MAGMA from the top level `canlift` directory (or
-use `ChangeDirectory` to go there) before loading any of the files
-below.  They load `witt/gt.m` (and the files it needs) themselves.
+The Witt vector routines form a MAGMA package (witt version 2.0.0 or
+later), which the files below attach themselves with
+`AttachSpec("witt/witt.spec")`.
+
+**Important:** MAGMA resolves `load` and `AttachSpec` paths relative
+to the *current directory*, so start MAGMA from the top level
+`canlift` directory (or use `ChangeDirectory` to go there) before
+loading any of the files below.
 
 
 ## Files ##
@@ -57,8 +61,9 @@ below.  They load `witt/gt.m` (and the files it needs) themselves.
   `b0^2*x0^2 + y0^2 = 1 + a0*x0^2*y0^2`, and `lift_ed` for Edwards
   curves (`b0 = 1`).
 
-* `canlift_common.m`: Helpers used by the files above.  It loads
-  `witt/gt.m` (and so all the Witt vector routines).
+* `canlift_common.m`: Helpers used by the files above.  It attaches
+  the witt package (`witt/witt.spec`), with all the Witt vector
+  routines.
 
 * `testall.m`: Quick tests (a few seconds).  Run it (from this
   directory) with `magma -b testall.m` after making changes; it should
@@ -141,9 +146,7 @@ of `y0^2 = x0^3 + a0*x0 + b0` in characteristic 5 for length 2:
 ```
 > load 'lift.m';
 Loading "lift.m"
-Loading "gt.m"
-Loading "witt.m"
-Loading "etas.m"
+Loading "canlift_common.m"
 
 > p:=5; F<a0,b0>:=RationalFunctionField(GF(p),2);
 > lift(a0,b0,1);
@@ -424,3 +427,5 @@ What Claude implemented:
 * Added `testall.m`, with quick tests, including checks that the
   j-invariant of each computed canonical lifting is the lift of the
   j-invariant.
+* Moved to witt 2.0.0, which is a MAGMA package (attached with
+  `AttachSpec`).
