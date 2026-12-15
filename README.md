@@ -1,9 +1,9 @@
 # Canonical Liftings #
 
-This contains various routines to compute canonical liftings of
-elliptic curves (in Weierstrass and in Edwards form), the elliptic
-Teichmüller lift, minimal degree liftings, and the lift of the
-j-invariant on [MAGMA](http://magma.maths.usyd.edu.au/magma/).
+This contains various routines to compute canonical and minimal degree
+liftings of elliptic curves (in Weierstrass and in Edwards form), the
+elliptic Teichmüller lift, minimal degree liftings, and the lift of
+the j-invariant on [MAGMA](https://magma-maths.org/).
 
 **Note:** These routines do not have many checks for consistency
 of the input!  So it might output errors or, even worse, garbage, if
@@ -56,8 +56,8 @@ loading any of the files below.
   compute (non-universal) Weierstrass coefficients of the canonical
   lifting.
 
-* `lift_ed.m`: Contains `lift_ted`, to compute the canonical lifting
-  of elliptic curves in twisted Edwards form
+* `lift_ed.m`: Contains `lift_ted`, to compute the canonical and
+  minimgal lifting of elliptic curves in twisted Edwards form
   `b0^2*x0^2 + y0^2 = 1 + a0*x0^2*y0^2`, and `lift_ed` for Edwards
   curves (`b0 = 1`).
 
@@ -106,17 +106,22 @@ j-Invariant of the Canonical Lifting][jinv].
 For the Weierstrass coefficients using the lift of the j-invariant,
 see [Weierstrass Coefficients of the Canonical Lifting][wcoef].
 
+For canonical liftings of Edwards curves, see [Canonical Liftings of
+Edwards Curves](caned) and [Minimal Degree Liftings of Edwards Curves][mined].
 
-[comp]: http://www.math.utk.edu/~finotti/papers/witt.pdf
+[comp]: http://luisfinotti.org/math/papers/witt.pdf
 
-[canlift]: http://www.math.utk.edu/~finotti/papers/degs.pdf
+[canlift]: http://luisfinotti.org/math/papers/degs.pdf
 
-[minlift]: http://www.math.utk.edu/~finotti/papers/mindeg.pdf
+[minlift]: http://luisfinotti.org/math/papers/mindeg.pdf
 
-[jinv]: http://www.math.utk.edu/~finotti/papers/jn.pdf
+[jinv]: http://luisfinotti.org/math/papers/jn.pdf
 
-[wcoef]: http://www.math.utk.edu/~finotti/papers/wcoef.pdf
+[wcoef]: http://luisfinotti.org/math/papers/wcoef.pdf
 
+[caned]: http://luisfinotti.org/math/papers/liam1.pdf
+
+[mined]: http://luisfinotti.org/math/papers/liam2.pdf
 
 
 ## Usage ##
@@ -139,7 +144,7 @@ the Teichmüller/minimal degree lift is given by `(vF, y0*vH)`.  (See
 [Weierstrass Coefficients of the Canonical Lifting][wcoef] for more
 information, including the description of the algorithm.)
 
-[wcoef]: http://www.math.utk.edu/~finotti/papers/wcoef.pdf
+[wcoef]: http://luisfinotti.org/math/papers/wcoef.pdf
 
 For example, to find some generic formulas for the canonical lifting
 of `y0^2 = x0^3 + a0*x0 + b0` in characteristic 5 for length 2:
@@ -381,7 +386,7 @@ extra powers of `a0` and `b0` in the denominator.  (See also
 [Denominators of the Weierstrass Coefficients of the Canonical
 Lifting][delong] for more details.)
 
-[delong]: http://www.math.utk.edu/~finotti/papers/delong.pdf
+[delong]: http://luisfinotti.org/math/papers/delong.pdf
 
 To use just give the prime and the index:
 ```
