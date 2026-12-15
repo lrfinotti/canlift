@@ -15,9 +15,14 @@ twisted := false;
 
 if twisted then
     va, vb, vx, vy := lift_ted(a0, b0, n : pols:=pols, timeit:=true, minimal:=true);
+    vb := Eltseq(vb);
 else
     va, vx, vy := lift_ed(a0, n : pols:=pols, timeit:=true, minimal:=true);
 end if;
+
+
+// (the results are Witt vectors: as sequences, for the functions below)
+va := Eltseq(va);
 
 if not twisted then
     b0 := F!1;

@@ -46,3 +46,16 @@ procedure Report(msg, ~t, show, timeit)
     end if;
     t:=Cputime();
 end procedure;
+
+
+// The results are returned as Witt vectors (of the witt package):
+// the coefficients over the field of the input, and the coordinates
+// of the lifting of points over the ring given by PointRing.
+
+// the polynomial ring F[x0, ..., xn, y0, ..., yn]
+function PointRing(F, n)
+    P := PolynomialRing(F, 2*n+2);
+    AssignNames(~P, [ "x" cat IntegerToString(i) : i in [0..n] ] cat
+                    [ "y" cat IntegerToString(i) : i in [0..n] ]);
+    return P;
+end function;

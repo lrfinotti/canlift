@@ -11,8 +11,11 @@ function lift_ted(a0, b0, n : choice:=1, pols:=[], bintab:=[], minimal:=false,
     // Lift of length n+1 of the twisted Edwards curve
     //     b0^2*x0^2 + y0^2 = 1 + a0*x0^2*y0^2.
     // The lifting is b^2*x^2 + y^2 = 1 + a*x^2*y^2 with b = (b0, 0, 0, ...).
-    // Returns va, vb, vx, vy, where va, vb are the coefficients and
-    // (x0, y0) -> (vx, vy) is the lifting of points.
+    // Returns Witt vectors va, vb, vx, vy, where va, vb are the
+    // coefficients (over the field F of a0 and b0) and
+    // (x0, y0) -> (vx, vy) is the lifting of points (over
+    // F[x0, ..., xn, y0, ..., yn]: the coordinates of vx are polynomials
+    // in x0, and those of vy are polynomials in y0).
     // Set minimal:=true for the minimal degree lifting.
     // choice, pols, bintab: method for the Witt vector computations
     //   (see the README of witt)
@@ -192,7 +195,15 @@ function lift_ted(a0, b0, n : choice:=1, pols:=[], bintab:=[], minimal:=false,
 
     Report("Done.", ~totaltime, false, timeit);
 
-    return resa, resb, resx, resy;
+    // the results as Witt vectors
+    W:=WittVectorRing(F, n : choice:=choice);
+    P:=PointRing(F, n);
+    WP:=WittVectorRing(P, n : choice:=choice);
+    ev:=[ P.1, P.(n+2) ]; // x0, y0
+    vx:=WP![ Evaluate(f, ev) : f in resx ];
+    vy:=WP![ Evaluate(f, ev) : f in resy ];
+
+    return W!resa, W!resb, vx, vy;
 end function;
 
 
@@ -200,8 +211,9 @@ function lift_ed(a0, n : choice:=1, pols:=[], bintab:=[], minimal:=false,
                  verb:=false, timeit:=false)
     // Lift of length n+1 of the Edwards curve
     //     x0^2 + y0^2 = 1 + a0*x0^2*y0^2.
-    // Returns va, vx, vy, where the lifting is x^2 + y^2 = 1 + va*x^2*y^2
-    // and (x0, y0) -> (vx, vy) is the lifting of points.
+    // Returns Witt vectors va, vx, vy, where the lifting is
+    // x^2 + y^2 = 1 + va*x^2*y^2 and (x0, y0) -> (vx, vy) is the lifting
+    // of points.
     // (Same as lift_ted with b0 = 1.)
     va, _, vx, vy := lift_ted(a0, Parent(a0)!1, n : choice:=choice, pols:=pols,
                               bintab:=bintab, minimal:=minimal, verb:=verb,

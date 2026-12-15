@@ -117,9 +117,11 @@ end function;
 // formulas for J_1, J_2, ... , J_n
 function lift_j(p,n : choice:=1, pols:=[], bintab:=[], tab:=[])
     // n is length - 1.
+    // Returns a Witt vector over F_p(j0).
     F<j0> := RationalFunctionField(GF(p));
-    return LiftJLoop(j0, n, func< x | F!pthroot(x) > : choice:=choice,
-                     pols:=pols, bintab:=bintab, tab:=tab);
+    vj := LiftJLoop(j0, n, func< x | F!pthroot(x) > : choice:=choice,
+                    pols:=pols, bintab:=bintab, tab:=tab);
+    return WittVectorRing(F, n : choice:=choice)!vj;
 end function;
 
 
@@ -130,10 +132,12 @@ end function;
 // mpgt: ModPolGTForm(p,n), to avoid recomputing it.
 function lift_j0(j0,n : choice:=1, pols:=[], bintab:=[], tab:=[], mpgt:=[])
     // n is length - 1.
+    // Returns a Witt vector over the field of j0.
     p := Characteristic(Parent(j0));
     error if j0^(p^2) eq j0, "j0 cannot be in GF(p^2).";
-    return LiftJLoop(j0, n, func< x | Root(x,p) > : choice:=choice,
-                     pols:=pols, bintab:=bintab, tab:=tab, mpgt:=mpgt);
+    vj := LiftJLoop(j0, n, func< x | Root(x,p) > : choice:=choice,
+                    pols:=pols, bintab:=bintab, tab:=tab, mpgt:=mpgt);
+    return WittVectorRing(Parent(j0), n : choice:=choice)!vj;
 end function;
 
 
@@ -210,8 +214,9 @@ function lift_j_int(p,n: choice:=1, pols:=[], bintab:=[], tab:=[])
         // make sure not in GF(p^2)!
         if x^(p^2) - x ne 0 then
             Append(~I,x);
-            Append(~M,lift_j0(x,n : choice:=choice, pols:=pols, bintab:=bintab,
-                              tab:=tab, mpgt:=mpgt));
+            // (same as lift_j0, as a sequence)
+            Append(~M,LiftJLoop(x, n, func< y | Root(y,p) > : choice:=choice,
+                                pols:=pols, bintab:=bintab, tab:=tab, mpgt:=mpgt));
         end if;
         j +:= 1;
     end while;
@@ -244,9 +249,10 @@ function lift_j_int(p,n: choice:=1, pols:=[], bintab:=[], tab:=[])
         Append(~vj,P!Interpolation(vI,vV)/Gi);
     end for;
 
+    // as a Witt vector over F_p(j0)
     PP<j0>:=RationalFunctionField(GF(p));
 
-    return [ PP!x : x in vj];
+    return WittVectorRing(PP, n : choice:=choice)![ PP!x : x in vj];
 end function;
 
 
@@ -269,7 +275,7 @@ function jweier(p,n : choice:=1, pols:=[], bintab:=[], tab:=[])
         tab:=bin_tab(p+1,p^(n+1)); // table of binomials to use
     end if;
 
-    vj := lift_j(p,n : choice:=choice, pols:=pols, bintab:=bintab, tab:=tab);
+    vj := Eltseq(lift_j(p,n : choice:=choice, pols:=pols, bintab:=bintab, tab:=tab));
     P := Universe(vj);
 
     v1728 := [ P!x : x in IntToWitt(1728,p,n) ];
@@ -291,5 +297,7 @@ function jweier(p,n : choice:=1, pols:=[], bintab:=[], tab:=[])
     va := [ vv[i]*(b0^2/a0^2)^(p^(i-1)) : i in [1..(n+1)]  ];
     vb := [ vv[i]*(b0^3/a0^3)^(p^(i-1)) : i in [1..(n+1)]  ];
 
-    return [va, vb];
+    // as Witt vectors over F_p(a0, b0)
+    W := WittVectorRing(PP, n : choice:=choice);
+    return [ W!va, W!vb ];
 end function;

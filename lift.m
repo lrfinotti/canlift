@@ -15,10 +15,14 @@ function lift(a0,b0,n : choice:=1, pols:=[], bintab:=[], minimal:=false,
               verb:=false, timeit:=false)
     // computes the lifting of y0^2 = x0^3 + a0*x0 + b0 of length n+1
     // (i.e., up to a_n, b_n)
-    // returns vectors va, vb, vF, vH: the lifted curve is
+    // returns Witt vectors va, vb, vx, vy: the lifted curve is
     //   y^2 = x^3 + va*x + vb
+    // (va and vb are over the field F of a0 and b0)
     // and the elliptic Teichmuller (or minimal degree) lift of points is
-    //   (x0, y0) -> (vF, y0*vH)
+    //   (x0, y0) -> (vx, vy)
+    // (vx and vy are over F[x0, ..., xn, y0, ..., yn]: the coordinates
+    // of vx are polynomials in x0, and those of vy are y0 times
+    // polynomials in x0)
     // computes the canonical lifting by default;
     // set minimal:=true to compute the minimal degree lifting
     // choice, pols, bintab: method for the Witt vector computations
@@ -182,6 +186,13 @@ function lift(a0,b0,n : choice:=1, pols:=[], bintab:=[], minimal:=false,
 
     Report("Done.", ~totaltime, false, timeit);
 
-    return resa, resb, resF, resH;
+    // the results as Witt vectors
+    W:=WittVectorRing(F, n : choice:=choice);
+    P:=PointRing(F, n);
+    WP:=WittVectorRing(P, n : choice:=choice);
+    vx:=WP![ Evaluate(f, P.1) : f in resF ];
+    vy:=WP![ P.(n+2)*Evaluate(h, P.1) : h in resH ];
+
+    return W!resa, W!resb, vx, vy;
 
 end function;

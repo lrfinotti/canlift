@@ -13,14 +13,25 @@ minimal:=false;
 
 if twisted then
     va, vb, vx, vy := lift_ted(a0, b0, n : pols:=pols, timeit:=true, minimal:=minimal);
+    vb := Eltseq(vb);
 else
     va, vx, vy := lift_ed(a0, n : pols:=pols, timeit:=true, minimal:=minimal);
 end if;
+
+
+// (the results are Witt vectors: as sequences, for the functions below)
+va := Eltseq(va);
 
 if not twisted then
     b0 := F!1;
     vb := [b0] cat [F!0 : i in [1..n]];
 end if;
+
+// the lifting of points as sequences of polynomials in x0, y0
+Q<x0,y0> := PolynomialRing(F, 2);
+ev := [ x0 ] cat [ Q!0 : i in [1..n] ] cat [ y0 ] cat [ Q!0 : i in [1..n] ];
+vx := [ Evaluate(f, ev) : f in Eltseq(vx) ];
+vy := [ Evaluate(f, ev) : f in Eltseq(vy) ];
 
 
 // Testing j's
